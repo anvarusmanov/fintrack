@@ -206,3 +206,12 @@ body {
 .ft-del:hover {
   color: #dc2626;
 }
+
+.ft-cat-row {
+  display: grid;
+  gap: 6px;
+}
+
+.ft-progress-expense {
+  background: #dc2626;
+}
