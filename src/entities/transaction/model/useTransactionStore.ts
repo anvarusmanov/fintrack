@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Transaction } from './types';
 
-
 const STORAGE_KEY = 'fintrack_transactions_v1';
 
 const INITIAL_ITEMS: Transaction[] = [
@@ -46,9 +45,18 @@ export function useTransactionStore() {
     setItems((prev) => [created, ...prev]);
   };
 
+  const updateTransaction = (
+    id: string,
+    patch: Partial<Omit<Transaction, 'id' | 'date'>>,
+  ) => {
+    setItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    );
+  };
+
   const deleteTransaction = (id: string) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  return { items, addTransaction, deleteTransaction };
+  return { items, addTransaction, updateTransaction, deleteTransaction };
 }
