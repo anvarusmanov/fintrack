@@ -1,62 +1,80 @@
 import { useState, useEffect } from 'react';
+import { transactionApi } from '../api/transactionApi';
 import type { Transaction } from './types';
 
-const STORAGE_KEY = 'fintrack_transactions_v1';
-
-const INITIAL_ITEMS: Transaction[] = [
-  {
-    id: '1',
-    type: 'income',
-    title: 'Первый заказ на вёрстку',
-    category: 'Фриланс',
-    amount: 3500,
-    date: '25.12.2026',
-  },
-  {
-    id: '2',
-    type: 'expense',
-    title: 'Книга и тетрадь',
-    category: 'Учёба',
-    amount: 650,
-    date: '25.12.2026',
-  },
-];
-
 export function useTransactionStore() {
-  const [items, setItems] = useState<Transaction[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_ITEMS;
-    } catch {
-      return INITIAL_ITEMS;
-    }
-  });
+  const [items, setItems] = useState<Transaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-  }, [items]);
+    let active = true;
 
-  const addTransaction = (entry: Omit<Transaction, 'id' | 'date'>) => {
-    const created: Transaction = {
-      ...entry,
-      id: Date.now().toString(),
-      date: new Date().toLocaleDateString('ru-RU'),
+    transactionApi
+      .getAll()
+      .then((data) => {
+        if (active) {
+          setItems(data);
+          setError(null);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError('Не удалось загрузить операции. Проверь, запущен ли fintrack-api.');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      active = false;
     };
-    setItems((prev) => [created, ...prev]);
+  }, []);
+
+  const addTransaction = async (entry: Omit<Transaction, 'id' | 'date'>) => {
+    try {
+      const created = await transactionApi.create(entry);
+      setItems((prev) => [created, ...prev]);
+      setError(null);
+    } catch {
+      setError('Ошибка при добавлении операции');
+    }
   };
 
-  const updateTransaction = (
+  const updateTransaction = async (
     id: string,
     patch: Partial<Omit<Transaction, 'id' | 'date'>>,
   ) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item)),
-    );
+    try {
+      const updated = await transactionApi.update(id, patch);
+      setItems((prev) =>
+        prev.map((item) => (item.id === id ? updated : item)),
+      );
+      setError(null);
+    } catch {
+      setError('Ошибка при обновлении операции');
+    }
   };
 
-  const deleteTransaction = (id: string) => {
-    setItems((prev) => prev.filter((item) => item.id !== id));
+  const deleteTransaction = async (id: string) => {
+    try {
+      await transactionApi.remove(id);
+      setItems((prev) => prev.filter((item) => item.id !== id));
+      setError(null);
+    } catch {
+      setError('Ошибка при удалении операции');
+    }
   };
 
-  return { items, addTransaction, updateTransaction, deleteTransaction };
+  return {
+    items,
+    isLoading,
+    error,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  };
 }

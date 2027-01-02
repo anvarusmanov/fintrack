@@ -19,8 +19,15 @@ const CATEGORIES = ['Фриланс', 'Учёба', 'Еда', 'Транспор�
 const GOAL_STORAGE_KEY = 'fintrack_goal_v1';
 
 export function OverviewView() {
-  const { items, addTransaction, updateTransaction, deleteTransaction } =
-    useTransactionStore();
+    const {
+    items,
+    isLoading,
+    error,
+    addTransaction,
+    updateTransaction,
+    deleteTransaction,
+  } = useTransactionStore();
+
 
   const [type, setType] = useState<TransactionType>('expense');
   const [title, setTitle] = useState('');
@@ -144,6 +151,27 @@ export function OverviewView() {
           <p className="ft-subtitle">Личный учёт доходов, расходов и накоплений</p>
         </div>
       </header>
+
+      {error && (
+        <div
+          className="ft-panel"
+          style={{
+            borderColor: '#fecaca',
+            background: '#fef2f2',
+            color: '#b91c1c',
+            fontSize: 13,
+            fontWeight: 700,
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      {isLoading && (
+        <div className="ft-panel" style={{ fontSize: 13, color: '#6b7280' }}>
+          Загрузка операций с сервера...
+        </div>
+      )}
 
       <section className="ft-cards">
         <div className="ft-card ft-card-dark">
@@ -410,5 +438,6 @@ export function OverviewView() {
         </section>
       )}
     </main>
+
   );
 }
